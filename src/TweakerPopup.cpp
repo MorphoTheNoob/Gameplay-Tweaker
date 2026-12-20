@@ -27,32 +27,32 @@ bool TweakerPopup::init(EditorUI* editor) {
     m_status->setPosition({175.f, 165.f});
     m_mainLayer->addChild(m_status);
 
-    auto buff = CCMenuItemFont::create(
-        "BUFF",
+    auto buff = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("BUFF", "goldFont.fnt", "GJ_button_01.png", 0.7f),
         this,
         menu_selector(TweakerPopup::onBuff)
     );
 
-    auto nerf = CCMenuItemFont::create(
-        "NERF",
+    auto nerf = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("NERF", "goldFont.fnt", "GJ_button_01.png", 0.7f),
         this,
         menu_selector(TweakerPopup::onNerf)
     );
 
-    auto preview = CCMenuItemFont::create(
-        "PREVIEW",
+    auto preview = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("PREVIEW", "goldFont.fnt", "GJ_button_01.png", 0.7f),
         this,
         menu_selector(TweakerPopup::onPreview)
     );
 
-    auto apply = CCMenuItemFont::create(
-        "APPLY",
+    auto apply = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("APPLY", "goldFont.fnt", "GJ_button_01.png", 0.7f),
         this,
         menu_selector(TweakerPopup::onApply)
     );
 
-    auto undo = CCMenuItemFont::create(
-        "UNDO",
+    auto undo = CCMenuItemSpriteExtra::create(
+        ButtonSprite::create("UNDO", "goldFont.fnt", "GJ_button_01.png", 0.7f),
         this,
         menu_selector(TweakerPopup::onUndo)
     );
@@ -77,9 +77,8 @@ bool TweakerPopup::init(EditorUI* editor) {
 }
 
 void TweakerPopup::updateStatus(const char* message) {
-    if (m_status) {
+    if (m_status)
         m_status->setString(message);
-    }
 }
 
 void TweakerPopup::onBuff(CCObject*) {
@@ -98,8 +97,7 @@ void TweakerPopup::onPreview(CCObject*) {
         return;
     }
 
-    auto objects =
-        GameplayTweaker::getSelectedObjects(m_editor);
+    auto objects = GameplayTweaker::getSelectedObjects(m_editor);
 
     if (objects.empty()) {
         updateStatus("No objects selected");
@@ -110,10 +108,7 @@ void TweakerPopup::onPreview(CCObject*) {
         ? 1.0f - m_strength
         : 1.0f + m_strength;
 
-    m_preview = GameplayTweaker::createPreview(
-        objects,
-        scale
-    );
+    m_preview = GameplayTweaker::createPreview(objects, scale);
 
     if (m_preview.empty()) {
         updateStatus("Preview failed");
