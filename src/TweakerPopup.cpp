@@ -1,152 +1,158 @@
 
-#include "GameplayTweaker.hpp"
+#include "TweakerPopup.hpp"
 
 using namespace geode::prelude;
 
-class TweakerPopup : public geode::Popup<> {
-protected:
-    EditorUI* m_editor = nullptr;
-    float m_strength = 0.10f;
-    bool m_isBuff = true;
+bool TweakerPopup::init(EditorUI* editor) {
+    if (!Popup::init(350.f, 220.f))
+        return false;
 
-    CCLabelBMFont* m_status = nullptr;
+    m_editor = editor;
 
-    bool setup() override {
-        this->setTitle("Gameplay Tweaker");
+    setTitle("Gameplay Tweaker");
 
-        auto menu = CCMenu::create();
-        menu->setPosition({0, 0});
-        m_mainLayer->addChild(menu);
+    auto menu = CCMenu::create();
+    menu->setPosition({175.f, 110.f});
+    m_mainLayer->addChild(menu);
 
-        auto status = CCLabelBMFont::create(
-            "Select objects in the editor",
-            "bigFont.fnt"
-        );
+    m_status = CCLabelBMFont::create(
+        "Select objects in the editor",
+        "bigFont.fnt"
+    );
 
-        status->setScale(0.35f);
-        status->setPosition({0, 45});
-        m_mainLayer->addChild(status);
-        m_status = status;
+    if (!m_status)
+        return false;
 
-        auto buff = CCMenuItemFont::create(
-            "BUFF",
-            this,
-            menu_selector(TweakerPopup::onBuff)
-        );
+    m_status->setScale(0.35f);
+    m_status->setPosition({175.f, 165.f});
+    m_mainLayer->addChild(m_status);
 
-        auto nerf = CCMenuItemFont::create(
-            "NERF",
-            this,
-            menu_selector(TweakerPopup::onNerf)
-        );
+    auto buff = CCMenuItemFont::create(
+        "BUFF",
+        this,
+        menu_selector(TweakerPopup::onBuff)
+    );
 
-        auto preview = CCMenuItemFont::create(
-            "PREVIEW",
-            this,
-            menu_selector(TweakerPopup::onPreview)
-        );
+    auto nerf = CCMenuItemFont::create(
+        "NERF",
+        this,
+        menu_selector(TweakerPopup::onNerf)
+    );
 
-        auto apply = CCMenuItemFont::create(
-            "APPLY",
-            this,
-            menu_selector(TweakerPopup::onApply)
-        );
+    auto preview = CCMenuItemFont::create(
+        "PREVIEW",
+        this,
+        menu_selector(TweakerPopup::onPreview)
+    );
 
-        auto undo = CCMenuItemFont::create(
-            "UNDO",
-            this,
-            menu_selector(TweakerPopup::onUndo)
-        );
+    auto apply = CCMenuItemFont::create(
+        "APPLY",
+        this,
+        menu_selector(TweakerPopup::onApply)
+    );
 
-        buff->setPosition({-110, 0});
-        nerf->setPosition({110, 0});
-        preview->setPosition({-110, -45});
-        apply->setPosition({0, -45});
-        undo->setPosition({110, -45});
+    auto undo = CCMenuItemFont::create(
+        "UNDO",
+        this,
+        menu_selector(TweakerPopup::onUndo)
+    );
 
-        menu->addChild(buff);
-        menu->addChild(nerf);
-        menu->addChild(preview);
-        menu->addChild(apply);
-        menu->addChild(undo);
+    if (!buff || !nerf || !preview || !apply || !undo)
+        return false;
 
-        return true;
+    buff->setPosition({-110.f, 35.f});
+    nerf->setPosition({110.f, 35.f});
+
+    preview->setPosition({-110.f, -25.f});
+    apply->setPosition({0.f, -25.f});
+    undo->setPosition({110.f, -25.f});
+
+    menu->addChild(buff);
+    menu->addChild(nerf);
+    menu->addChild(preview);
+    menu->addChild(apply);
+    menu->addChild(undo);
+
+    return true;
+}
+
+void TweakerPopup::updateStatus(const char* message) {
+    if (m_status) {
+        m_status->setString(message);
+    }
+}
+
+void TweakerPopup::onBuff(CCObject*) {
+    m_isBuff = true;
+    updateStatus("BUFF selected");
+}
+
+void TweakerPopup::onNerf(CCObject*) {
+    m_isBuff = false;
+    updateStatus("NERF selected");
+}
+
+void TweakerPopup::onPreview(CCObject*) {
+    if (!m_editor) {
+        updateStatus("Editor unavailable");
+        return;
     }
 
-    std::vector<GameplayTweaker::ObjectChange> m_preview;
+    auto objects =
+        GameplayTweaker::getSelectedObjects(m_editor);
 
-    void updateStatus(const char* message) {
-        if (m_status)
-            m_status->setString(message);
+    if (objects.empty()) {
+        updateStatus("No objects selected");
+        return;
     }
 
-    void onBuff(CCObject*) {
-        m_isBuff = true;
-        updateStatus("BUFF selected");
+    float scale = m_isBuff
+        ? 1.0f - m_strength
+        : 1.0f + m_strength;
+
+    m_preview = GameplayTweaker::createPreview(
+        objects,
+        scale
+    );
+
+    if (m_preview.empty()) {
+        updateStatus("Preview failed");
+        return;
     }
 
-    void onNerf(CCObject*) {
-        m_isBuff = false;
-        updateStatus("NERF selected");
+    updateStatus("Preview generated");
+}
+
+void TweakerPopup::onApply(CCObject*) {
+    if (m_preview.empty()) {
+        updateStatus("Create a preview first");
+        return;
     }
 
-    void onPreview(CCObject*) {
-        if (!m_editor) {
-            updateStatus("Editor unavailable");
-            return;
-        }
+    if (GameplayTweaker::applyChanges(m_preview)) {
+        m_preview.clear();
+        updateStatus("Changes applied");
+    } else {
+        updateStatus("Apply failed");
+    }
+}
 
-        auto objects =
-            GameplayTweaker::getSelectedObjects(m_editor);
+void TweakerPopup::onUndo(CCObject*) {
+    if (GameplayTweaker::undoLastChange()) {
+        updateStatus("Changes undone");
+    } else {
+        updateStatus("Nothing to undo");
+    }
+}
 
-        if (objects.empty()) {
-            updateStatus("No objects selected");
-            return;
-        }
+TweakerPopup* TweakerPopup::create(EditorUI* editor) {
+    auto ret = new TweakerPopup();
 
-        float scale = m_isBuff
-            ? 1.0f - m_strength
-            : 1.0f + m_strength;
-
-        m_preview = GameplayTweaker::createPreview(
-            objects,
-            scale
-        );
-
-        updateStatus("Preview generated");
+    if (ret && ret->init(editor)) {
+        ret->autorelease();
+        return ret;
     }
 
-    void onApply(CCObject*) {
-        if (m_preview.empty()) {
-            updateStatus("Create a preview first");
-            return;
-        }
-
-        if (GameplayTweaker::applyChanges(m_preview)) {
-            updateStatus("Changes applied");
-            m_preview.clear();
-        }
-    }
-
-    void onUndo(CCObject*) {
-        if (GameplayTweaker::undoLastChange())
-            updateStatus("Changes undone");
-        else
-            updateStatus("Nothing to undo");
-    }
-
-public:
-    static TweakerPopup* create(EditorUI* editor) {
-        auto ret = new TweakerPopup();
-
-        ret->m_editor = editor;
-
-        if (ret->initAnchored(350.f, 220.f)) {
-            ret->autorelease();
-            return ret;
-        }
-
-        delete ret;
-        return nullptr;
-    }
-};
+    delete ret;
+    return nullptr;
+}
