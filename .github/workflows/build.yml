@@ -6,13 +6,13 @@ on:
 
 jobs:
   build:
-    name: Build ${{ matrix.platform.name }}
-    runs-on: ${{ matrix.platform.os }}
+    name: Build ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.os }}
 
     strategy:
       fail-fast: false
       matrix:
-        platform:
+        config:
           - name: Windows
             os: windows-latest
             target: Win64
@@ -35,10 +35,26 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Build Geode mod
+      - name: Build mod
         uses: geode-sdk/build-geode-mod@main
         with:
-          target: ${{ matrix.platform.target }}
+          combine: true
+          target: ${{ matrix.config.target }}
 
+  package:
+    name: Combine platform builds
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Combine builds
+        uses: geode-sdk/build-geode-mod/combine@main
+        id: combine
+
+      - name: Upload final package
+        uses: actions/upload-artifact@v7
+        with:
+          name: Gameplay-Tweaker-Multi-Platform
+          path: ${{ steps.combine.outputs.build-output }}
