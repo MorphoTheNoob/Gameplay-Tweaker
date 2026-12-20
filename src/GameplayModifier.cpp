@@ -16,7 +16,6 @@ std::vector<ObjectChange> createPreview(
     if (objects.empty())
         return changes;
 
-    // Keep the modifier within a controlled range.
     spacingScale = std::clamp(spacingScale, 0.5f, 1.5f);
 
     float centerX = 0.f;
