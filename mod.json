@@ -1,1 +1,21 @@
-
+{
+    "geode": "6.1.0",
+    "gd": {
+        "win": "2.2091",
+        "mac": "2.2091",
+        "ios": "2.2091",
+        "android": "2.2091"
+    },
+    "id": "morphothenoob.gameplay-tweaker",
+    "name": "Gameplay Tweaker",
+    "version": "1.0.0",
+    "developer": "MorphoTheNoob",
+    "description": "A Geometry Dash mod that automatically buffs or nerfs selected gameplay sections.",
+    "repository": "https://github.com/MorphoTheNoob/Gameplay-Tweaker",
+    "tags": [
+        "gameplay",
+        "editor",
+        "difficulty",
+        "utility"
+    ]
+}
