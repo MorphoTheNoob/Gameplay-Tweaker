@@ -3,35 +3,39 @@ name: Build Gameplay Tweaker
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "**"
 
 jobs:
   build:
+    name: Build ${{ matrix.config.name }}
+    runs-on: ${{ matrix.config.os }}
+
     strategy:
       fail-fast: false
       matrix:
         config:
           - name: Windows
             os: windows-latest
+            target: Win64
+
           - name: macOS
             os: macos-latest
+            target: MacOS
+
           - name: iOS
             os: macos-latest
             target: iOS
+
           - name: Android 32-bit
             os: ubuntu-latest
             target: Android32
+
           - name: Android 64-bit
             os: ubuntu-latest
             target: Android64
 
-    name: Build ${{ matrix.config.name }}
-    runs-on: ${{ matrix.config.os }}
-
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
       - name: Build mod
         uses: geode-sdk/build-geode-mod@main
@@ -40,15 +44,17 @@ jobs:
           target: ${{ matrix.config.target }}
 
   package:
-    name: Package builds
+    name: Package all platforms
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: build
 
     steps:
-      - uses: geode-sdk/build-geode-mod/combine@main
-        id: build
+      - name: Combine builds
+        uses: geode-sdk/build-geode-mod/combine@main
+        id: combine
 
-      - uses: actions/upload-artifact@v7
+      - name: Upload final mod
+        uses: actions/upload-artifact@v7
         with:
           name: Gameplay-Tweaker
-          path: ${{ steps.build.outputs.build-output }}
+          path: ${{ steps.combine.outputs.build-output }}
